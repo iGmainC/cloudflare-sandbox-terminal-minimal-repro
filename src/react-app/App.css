@@ -1,45 +1,96 @@
 #root {
-	max-width: 1280px;
-	margin: 0 auto;
-	padding: 2rem;
-	text-align: center;
+	min-height: 100vh;
 }
 
-.logo {
-	height: 6em;
-	padding: 1.5em;
-	will-change: filter;
-	transition: filter 300ms;
-}
-.logo:hover {
-	filter: drop-shadow(0 0 2em #646cffaa);
-}
-.logo.react:hover {
-	filter: drop-shadow(0 0 2em #61dafbaa);
-}
-.logo.cloudflare:hover {
-	filter: drop-shadow(0 0 2em #f6821faa);
+.app-shell {
+	box-sizing: border-box;
+	display: flex;
+	min-height: 100vh;
+	flex-direction: column;
+	gap: 12px;
+	background: #101418;
+	color: #eef2f7;
+	padding: 20px;
 }
 
-@keyframes logo-spin {
-	from {
-		transform: rotate(0deg);
-	}
-	to {
-		transform: rotate(360deg);
-	}
+.toolbar {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 16px;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-	a:nth-of-type(2) .logo {
-		animation: logo-spin infinite 20s linear;
-	}
+.toolbar h1 {
+	margin: 0;
+	font-size: 20px;
 }
 
-.card {
-	padding: 2em;
+.toolbar p {
+	margin: 6px 0 0;
+	color: #9aa4b2;
+	font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+	font-size: 13px;
 }
 
-.read-the-docs {
-	color: #888;
+.toolbar span {
+	border: 1px solid #344050;
+	border-radius: 6px;
+	padding: 6px 10px;
+	color: #cbd5e1;
+	font-size: 13px;
+}
+
+.toolbar span[data-state="connected"] {
+	border-color: #2f855a;
+	color: #86efac;
+}
+
+.toolbar span[data-state="error"] {
+	border-color: #b91c1c;
+	color: #fca5a5;
+}
+
+.actions,
+.command-row {
+	display: flex;
+	gap: 8px;
+}
+
+button,
+input {
+	border: 1px solid #344050;
+	border-radius: 6px;
+	background: #171d24;
+	color: #eef2f7;
+	font: inherit;
+	padding: 9px 12px;
+}
+
+button {
+	cursor: pointer;
+}
+
+button:hover {
+	background: #202832;
+}
+
+input {
+	min-width: 0;
+	flex: 1;
+}
+
+.terminal-output {
+	min-height: 0;
+	flex: 1;
+	overflow: auto;
+	border: 1px solid #26313d;
+	border-radius: 6px;
+	background: #05070a;
+	color: #d1e7dd;
+	font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+	font-size: 13px;
+	line-height: 1.45;
+	margin: 0;
+	padding: 14px;
+	white-space: pre-wrap;
 }

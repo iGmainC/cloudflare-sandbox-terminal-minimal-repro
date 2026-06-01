@@ -1,90 +1,64 @@
-# React + Vite + Hono + Cloudflare Workers
+# Cloudflare Sandbox Terminal Minimal Repro
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/cloudflare/templates/tree/main/vite-react-template)
+This repository is a minimal reproduction for a local Cloudflare Containers / Sandbox terminal startup failure.
 
-This template provides a minimal setup for building a React application with TypeScript and Vite, designed to run on Cloudflare Workers. It features hot module replacement, ESLint integration, and the flexibility of Workers deployments.
+It was branched from `047bd995388179679ba9577c2072a78d38b333f9` and intentionally keeps only a small React page, one Worker WebSocket route, and one Sandbox container.
 
-![React + TypeScript + Vite + Cloudflare Workers](https://imagedelivery.net/wSMYJvS3Xw-n339CbDyDIA/fc7b4b62-442b-4769-641b-ad4422d74300/public)
+## What This Repro Contains
 
-<!-- dash-content-start -->
+- `src/worker/index.ts`: exports the official `Sandbox` Durable Object class and proxies `/api/terminal` to `sandbox.getSession("terminal").terminal(request)`.
+- `src/react-app/App.tsx`: opens a native WebSocket to `/api/terminal` and sends a simple shell command.
+- `Dockerfile`: extends only `docker.io/cloudflare/sandbox:0.10.2` and exposes port `3000`.
+- `wrangler.json`: configures one container, one Durable Object binding, and static assets.
 
-🚀 Supercharge your web development with this powerful stack:
+## Versions
 
-- [**React**](https://react.dev/) - A modern UI library for building interactive interfaces
-- [**Vite**](https://vite.dev/) - Lightning-fast build tooling and development server
-- [**Hono**](https://hono.dev/) - Ultralight, modern backend framework
-- [**Cloudflare Workers**](https://developers.cloudflare.com/workers/) - Edge computing platform for global deployment
+- `@cloudflare/sandbox`: `0.10.2`
+- `@cloudflare/vite-plugin`: `1.39.0`
+- `wrangler`: `4.95.0`
+- `vite`: `6.4.1`
+- Docker observed locally: `29.5.1`
 
-### ✨ Key Features
-
-- 🔥 Hot Module Replacement (HMR) for rapid development
-- 📦 TypeScript support out of the box
-- 🛠️ ESLint configuration included
-- ⚡ Zero-config deployment to Cloudflare's global network
-- 🎯 API routes with Hono's elegant routing
-- 🔄 Full-stack development setup
-- 🔎 Built-in Observability to monitor your Worker
-
-Get started in minutes with local development or deploy directly via the Cloudflare dashboard. Perfect for building modern, performant web applications at the edge.
-
-<!-- dash-content-end -->
-
-## Getting Started
-
-To start a new project with this template, run:
+## Run
 
 ```bash
-npm create cloudflare@latest -- --template=cloudflare/templates/vite-react-template
+bun install
+bun run dev --host 127.0.0.1
 ```
 
-A live deployment of this template is available at:
-[https://react-vite-template.templates.workers.dev](https://react-vite-template.templates.workers.dev)
-
-## Development
-
-Install dependencies:
+Open `http://127.0.0.1:5173` and click `Connect`, or use this direct WebSocket check:
 
 ```bash
-npm install
+bun --eval '
+const ws = new WebSocket("ws://127.0.0.1:5173/api/terminal");
+ws.binaryType = "arraybuffer";
+ws.onopen = () => setTimeout(() => ws.send(new TextEncoder().encode("echo minimal-ws\\r")), 500);
+ws.onmessage = (event) => console.log(typeof event.data === "string" ? event.data : new TextDecoder().decode(event.data));
+ws.onerror = (event) => console.log("error", event.message ?? event.type);
+ws.onclose = (event) => console.log("close", event.code, event.reason);
+setTimeout(() => process.exit(0), 30000);
+'
 ```
 
-Start the development server with:
+## Observed Local Result
 
-```bash
-npm run dev
+The minimal repro still triggers the same local container startup failure:
+
+```text
+Error checking if container is ready: The operation was aborted
+e = kj/timer.c++:30: overloaded: operation timed out
+Error: Container failed to start
 ```
 
-Your application will be available at [http://localhost:5173](http://localhost:5173).
+The WebSocket client sees:
 
-## Production
-
-Build your project for production:
-
-```bash
-npm run build
+```text
+error WebSocket connection to 'ws://127.0.0.1:5173/api/terminal' failed: Connection ended
+close 1006 Connection ended
 ```
 
-Preview your build locally:
+Docker events show only the `cloudflare/proxy-everything` sidecar being created and started. No `cloudflare-dev/sandbox:<tag>` application container create/start event was observed before the readiness timeout.
 
-```bash
-npm run preview
-```
+## Notes
 
-Deploy your project to Cloudflare Workers:
-
-```bash
-npm run build && npm run deploy
-```
-
-Monitor your workers:
-
-```bash
-npx wrangler tail
-```
-
-## Additional Resources
-
-- [Cloudflare Workers Documentation](https://developers.cloudflare.com/workers/)
-- [Vite Documentation](https://vitejs.dev/guide/)
-- [React Documentation](https://reactjs.org/)
-- [Hono Documentation](https://hono.dev/)
+This repro does not define any custom `outboundByHost` handler and does not export `ContainerProxy` from the Worker entry. The only terminal path is the official Sandbox SDK terminal call.
